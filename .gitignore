@@ -12,7 +12,8 @@
 .env
 .env*.local
 
-# Local database & uploads
+# Local database, docs junction & uploads
+/docs/
 /pgdata/
 /uploads/
 
