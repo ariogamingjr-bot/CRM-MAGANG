@@ -1,0 +1,30 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build & cache
+/.next/
+/out/
+/build
+
+# Environment variables (jangan upload password & secret ke GitHub!)
+.env
+.env*.local
+
+# Local database & uploads
+/pgdata/
+/uploads/
+
+# Debug & TypeScript
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+
+# OS files
+.DS_Store
+Thumbs.db
+

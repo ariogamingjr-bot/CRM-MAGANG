@@ -1,0 +1,858 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// =============================================================================
+// ENUM DEFINITIONS
+// =============================================================================
+
+enum Role {
+  ADMIN_HR
+  MANAGER
+  KARYAWAN
+}
+
+enum StatusKaryawan {
+  PROBATION
+  PKWT
+  PKWTT
+  RESIGN
+}
+
+enum JenisKelamin {
+  LAKI_LAKI
+  PEREMPUAN
+}
+
+enum Agama {
+  ISLAM
+  KRISTEN_PROTESTAN
+  KRISTEN_KATOLIK
+  HINDU
+  BUDDHA
+  KONGHUCU
+}
+
+enum StatusPerkawinan {
+  BELUM_KAWIN   // TK
+  KAWIN         // K
+  CERAI_HIDUP
+  CERAI_MATI
+}
+
+enum StatusAbsensi {
+  HADIR
+  TERLAMBAT
+  ALPA
+  CUTI
+  SAKIT
+  IZIN
+  LIBUR
+  LEMBUR
+}
+
+enum StatusCuti {
+  PENDING
+  DISETUJUI_ATASAN
+  DISETUJUI_HR
+  DITOLAK
+  DIBATALKAN
+}
+
+enum StatusLembur {
+  PENDING
+  DISETUJUI
+  DITOLAK
+}
+
+enum StatusPayroll {
+  DRAFT
+  DIREVIEW
+  FINAL
+  DIBAYAR
+}
+
+enum TipeNotifikasi {
+  PENGAJUAN_CUTI_BARU
+  CUTI_DISETUJUI_ATASAN
+  CUTI_DISETUJUI_HR
+  CUTI_DITOLAK
+  CUTI_DIBATALKAN
+  LEMBUR_BARU
+  LEMBUR_DISETUJUI
+  LEMBUR_DITOLAK
+  PAYROLL_FINAL
+}
+
+enum TipeAuditLog {
+  DATA_KARYAWAN
+  GAJI_KARYAWAN
+  KOREKSI_ABSENSI
+  APPROVAL_CUTI
+  APPROVAL_LEMBUR
+  PAYROLL_DIBUKA
+  RESET_PASSWORD
+  LOGIN_GAGAL
+  AKUN_DIKUNCI
+  UPLOAD_DOKUMEN
+}
+
+enum TipeDokumen {
+  KTP
+  NPWP
+  KONTRAK
+  IJAZAH
+  FOTO_PROFIL
+  SURAT_DOKTER
+  LAINNYA
+}
+
+enum ZonaWaktu {
+  ASIA_JAKARTA    // WIB UTC+7
+  ASIA_MAKASSAR   // WITA UTC+8
+  ASIA_JAYAPURA   // WIT UTC+9
+}
+
+enum KelasRisikoBPJS {
+  KELAS_1  // 0.24%
+  KELAS_2  // 0.54%
+  KELAS_3  // 0.89%
+  KELAS_4  // 1.27%
+  KELAS_5  // 1.74%
+}
+
+// =============================================================================
+// TABEL UTAMA
+// =============================================================================
+
+model Karyawan {
+  id                    String          @id @default(cuid())
+  
+  // NIK karyawan internal (auto-generate, format: EMP-YYYY-NNNN)
+  nikKaryawan           String          @unique
+  
+  // Data pribadi
+  namaLengkap           String
+  nikKtp                String          @unique // 16 digit
+  npwp                  String?         // 15 digit
+  tempatLahir           String
+  tanggalLahir          DateTime
+  jenisKelamin          JenisKelamin
+  agama                 Agama
+  statusPerkawinan      StatusPerkawinan
+  jumlahTanggungan      Int             @default(0) // 0-3
+  alamat                String
+  nomorHp               String
+  email                 String          @unique
+  
+  // Kontak darurat
+  namaKontakDarurat     String
+  hubunganKontakDarurat String
+  nomorHpKontakDarurat  String
+  
+  // Data bank
+  namaBank              String?
+  nomorRekening         String?
+  namaPemilikRekening   String?
+  
+  // BPJS
+  nomorBpjsKesehatan    String?
+  nomorBpjsTK           String?
+  
+  // Kepegawaian
+  departemenId          String?
+  jabatanId             String?
+  lokasiKantorId        String?
+  atasanId              String?         // Self-relation
+  tanggalMasuk          DateTime
+  statusKaryawan        StatusKaryawan  @default(PROBATION)
+  tanggalMulaiKontrak   DateTime?
+  tanggalBerakhirKontrak DateTime?
+  tanggalResign         DateTime?
+  alasanResign          String?
+  
+  // Foto profil (path file privat)
+  fotoProfilPath        String?
+  
+  // Relasi
+  departemen            Departemen?     @relation(fields: [departemenId], references: [id])
+  jabatan               Jabatan?        @relation(fields: [jabatanId], references: [id])
+  lokasiKantor          LokasiKantor?   @relation(fields: [lokasiKantorId], references: [id])
+  atasan                Karyawan?       @relation("KaryawanAtasan", fields: [atasanId], references: [id])
+  bawahan               Karyawan[]      @relation("KaryawanAtasan")
+  
+  akun                  AkunUser?
+  komponenGaji          KomponenGaji?
+  riwayatPekerjaan      RiwayatPekerjaan[]
+  dokumen               Dokumen[]
+  absensi               Absensi[]
+  jadwalShift           JadwalShift[]
+  pengajuanCuti         PengajuanCuti[] @relation("PengajuanCutiKaryawan")
+  persetujuanCuti       PengajuanCuti[] @relation("PengajuanCutiPenyetuju")
+  pengajuanLembur       PengajuanLembur[] @relation("PengajuanLemburKaryawan")
+  persetujuanLembur     PengajuanLembur[] @relation("PengajuanLemburPenyetuju")
+  saldoCuti             SaldoCuti[]
+  notifikasi            Notifikasi[]
+  payrollKaryawan       PayrollKaryawan[]
+  auditLog              AuditLog[]
+  
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  
+  @@index([departemenId])
+  @@index([jabatanId])
+  @@index([atasanId])
+  @@index([statusKaryawan])
+  @@index([lokasiKantorId])
+  @@map("karyawan")
+}
+
+model AkunUser {
+  id                    String    @id @default(cuid())
+  karyawanId            String    @unique
+  email                 String    @unique
+  passwordHash          String
+  role                  Role      @default(KARYAWAN)
+  aktif                 Boolean   @default(true)
+  harusGantiPassword    Boolean   @default(true) // Ganti password saat login pertama
+  
+  // Rate limiting
+  jumlahPercobaanLogin  Int       @default(0)
+  dikunciSampai         DateTime?
+  
+  // Tokens
+  resetPasswordToken    String?
+  resetPasswordExpiry   DateTime?
+  
+  karyawan              Karyawan  @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  
+  @@index([email])
+  @@map("akun_user")
+}
+
+// =============================================================================
+// MASTER DATA
+// =============================================================================
+
+model Departemen {
+  id          String       @id @default(cuid())
+  nama        String       @unique
+  kode        String       @unique
+  deskripsi   String?
+  karyawan    Karyawan[]
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("departemen")
+}
+
+model Jabatan {
+  id          String       @id @default(cuid())
+  nama        String       @unique
+  kode        String       @unique
+  level       Int          @default(1) // 1=staf, 2=supervisor, 3=manager, 4=direktur
+  deskripsi   String?
+  karyawan    Karyawan[]
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("jabatan")
+}
+
+model LokasiKantor {
+  id          String       @id @default(cuid())
+  nama        String
+  alamat      String
+  latitude    Float
+  longitude   Float
+  radiusGeofence Int       @default(100) // meter
+  zonaWaktu   ZonaWaktu   @default(ASIA_JAKARTA)
+  aktif       Boolean      @default(true)
+  
+  karyawan    Karyawan[]
+  absensi     Absensi[]
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  
+  @@map("lokasi_kantor")
+}
+
+// =============================================================================
+// RIWAYAT PEKERJAAN
+// =============================================================================
+
+model RiwayatPekerjaan {
+  id                  String          @id @default(cuid())
+  karyawanId          String
+  
+  // Nilai sebelum perubahan
+  jabatanLama         String?
+  departemenLama      String?
+  statusLama          StatusKaryawan?
+  gajiPokokLama       Int?
+  
+  // Nilai setelah perubahan
+  jabatanBaru         String?
+  departemenBaru      String?
+  statusBaru          StatusKaryawan?
+  gajiPokokBaru       Int?
+  
+  tanggalEfektif      DateTime
+  catatan             String?
+  diubahOleh          String?         // ID AkunUser
+  
+  karyawan            Karyawan        @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  
+  createdAt           DateTime        @default(now())
+  
+  @@index([karyawanId])
+  @@map("riwayat_pekerjaan")
+}
+
+// =============================================================================
+// DOKUMEN
+// =============================================================================
+
+model Dokumen {
+  id            String      @id @default(cuid())
+  karyawanId    String
+  tipeDokumen   TipeDokumen
+  namaFile      String      // Nama asli untuk display
+  pathFile      String      // Path acak di server (privat)
+  ukuranBytes   Int
+  mimeType      String
+  catatan       String?
+  diuploadOleh  String?     // ID AkunUser
+  
+  karyawan      Karyawan    @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime    @default(now())
+  
+  @@index([karyawanId])
+  @@map("dokumen")
+}
+
+// =============================================================================
+// ABSENSI
+// =============================================================================
+
+model MasterShift {
+  id                    String    @id @default(cuid())
+  nama                  String    @unique
+  jamMasuk              String    // Format HH:mm (00:00-23:59)
+  jamKeluar             String    // Format HH:mm
+  toleransiTerlambat    Int       @default(15) // menit
+  melewatiTengahMalam   Boolean   @default(false)
+  aktif                 Boolean   @default(true)
+  
+  jadwalShift           JadwalShift[]
+  
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  
+  @@map("master_shift")
+}
+
+model JadwalShift {
+  id            String      @id @default(cuid())
+  karyawanId    String
+  shiftId       String
+  tanggal       DateTime    @db.Date
+  
+  karyawan      Karyawan    @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  shift         MasterShift @relation(fields: [shiftId], references: [id])
+  
+  createdAt     DateTime    @default(now())
+  
+  @@unique([karyawanId, tanggal])
+  @@index([karyawanId])
+  @@index([tanggal])
+  @@map("jadwal_shift")
+}
+
+model Absensi {
+  id                  String        @id @default(cuid())
+  karyawanId          String
+  lokasiKantorId      String?
+  
+  tanggal             DateTime      @db.Date // Tanggal shift (bukan tanggal actual clock-in)
+  
+  // Clock-in
+  waktuClockIn        DateTime?     // UTC
+  latitudeClockIn     Float?
+  longitudeClockIn    Float?
+  jarakClockIn        Float?        // meter
+  diLuarAreaClockIn   Boolean       @default(false)
+  fotoClockIn         String?       // Path file
+  
+  // Clock-out
+  waktuClockOut       DateTime?     // UTC
+  latitudeClockOut    Float?
+  longitudeClockOut   Float?
+  jarakClockOut       Float?        // meter
+  diLuarAreaClockOut  Boolean       @default(false)
+  fotoClockOut        String?       // Path file
+  
+  // Rekap (dihitung otomatis)
+  totalJamKerja       Float?        // jam (desimal)
+  menitTerlambat      Int?
+  menitPulangCepat    Int?
+  menitLembur         Int?
+  statusAbsensi       StatusAbsensi @default(HADIR)
+  
+  // Koreksi
+  dikoreksiOleh       String?       // ID AkunUser
+  alasanKoreksi       String?
+  waktuKoreksi        DateTime?
+  
+  catatan             String?
+  
+  karyawan            Karyawan      @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  lokasiKantor        LokasiKantor? @relation(fields: [lokasiKantorId], references: [id])
+  
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  
+  @@unique([karyawanId, tanggal])
+  @@index([karyawanId])
+  @@index([tanggal])
+  @@map("absensi")
+}
+
+model HariLibur {
+  id          String    @id @default(cuid())
+  tanggal     DateTime  @db.Date @unique
+  nama        String
+  tahun       Int
+  jenis       String    @default("NASIONAL") // NASIONAL atau CUTI_BERSAMA
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([tahun])
+  @@map("hari_libur")
+}
+
+// =============================================================================
+// LEMBUR
+// =============================================================================
+
+model PengajuanLembur {
+  id            String        @id @default(cuid())
+  karyawanId    String
+  penyetujuId   String?
+  
+  tanggal       DateTime      @db.Date
+  jamMulai      String        // HH:mm
+  jamSelesai    String        // HH:mm
+  totalMenit    Int
+  alasan        String
+  catatan       String?
+  
+  status        StatusLembur  @default(PENDING)
+  alasanTolak   String?
+  waktuDisetujui DateTime?
+  
+  karyawan      Karyawan      @relation("PengajuanLemburKaryawan", fields: [karyawanId], references: [id], onDelete: Cascade)
+  penyetuju     Karyawan?     @relation("PengajuanLemburPenyetuju", fields: [penyetujuId], references: [id])
+  
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  
+  @@index([karyawanId])
+  @@index([tanggal])
+  @@map("pengajuan_lembur")
+}
+
+// =============================================================================
+// CUTI DAN IZIN
+// =============================================================================
+
+model JenisCuti {
+  id                String          @id @default(cuid())
+  nama              String          @unique
+  kode              String          @unique
+  potongKuota       Boolean         @default(true)
+  wajibLampiran     Boolean         @default(false)
+  kuotaPerTahun     Int             @default(12)
+  maksimalHari      Int?            // null = tidak ada batas
+  berlakuSetelahBulan Int           @default(0) // bulan masa kerja, 12 = cuti tahunan
+  aktif             Boolean         @default(true)
+  catatan           String?
+  
+  pengajuanCuti     PengajuanCuti[]
+  saldoCuti         SaldoCuti[]
+  
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  
+  @@map("jenis_cuti")
+}
+
+model PengajuanCuti {
+  id                String      @id @default(cuid())
+  karyawanId        String
+  jenisCutiId       String
+  
+  tanggalMulai      DateTime    @db.Date
+  tanggalSelesai    DateTime    @db.Date
+  jumlahHariKerja   Int         // Dihitung otomatis (exclude weekend & libur)
+  alasan            String
+  
+  // Lampiran (path file)
+  lampiranPath      String?
+  lampiranNama      String?
+  
+  status            StatusCuti  @default(PENDING)
+  
+  // Persetujuan berjenjang
+  disetujuiAtasanOleh   String?   // ID Karyawan (yang setujui sebagai atasan)
+  waktuSetujuAtasan      DateTime?
+  disetujuiHrOleh        String?   // ID Karyawan HR
+  waktuSetujuHr          DateTime?
+  
+  // Penolakan
+  ditolakOleh            String?
+  alasanTolak            String?
+  waktuTolak             DateTime?
+  
+  // Pembatalan
+  dibatalkanOleh         String?
+  alasanBatal            String?
+  waktuBatal             DateTime?
+  
+  karyawan          Karyawan    @relation("PengajuanCutiKaryawan", fields: [karyawanId], references: [id], onDelete: Cascade)
+  jenisCuti         JenisCuti   @relation(fields: [jenisCutiId], references: [id])
+  penyetuju         Karyawan?   @relation("PengajuanCutiPenyetuju", fields: [disetujuiAtasanOleh], references: [id])
+  
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  
+  @@index([karyawanId])
+  @@index([jenisCutiId])
+  @@index([status])
+  @@map("pengajuan_cuti")
+}
+
+model SaldoCuti {
+  id            String    @id @default(cuid())
+  karyawanId    String
+  jenisCutiId   String
+  tahun         Int
+  
+  kuota         Int       @default(0)
+  terpakai      Int       @default(0)  // Final disetujui
+  pending       Int       @default(0)  // Masih menunggu persetujuan
+  carryOver     Int       @default(0)  // Dari tahun lalu
+  
+  karyawan      Karyawan  @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  jenisCuti     JenisCuti @relation(fields: [jenisCutiId], references: [id])
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@unique([karyawanId, jenisCutiId, tahun])
+  @@index([karyawanId])
+  @@map("saldo_cuti")
+}
+
+// =============================================================================
+// NOTIFIKASI
+// =============================================================================
+
+model Notifikasi {
+  id            String          @id @default(cuid())
+  karyawanId    String          // Penerima
+  tipe          TipeNotifikasi
+  judul         String
+  pesan         String
+  dibaca        Boolean         @default(false)
+  
+  // Referensi ke entitas terkait
+  refId         String?         // ID pengajuan cuti/lembur
+  refTipe       String?         // "CUTI" | "LEMBUR"
+  
+  karyawan      Karyawan        @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime        @default(now())
+  
+  @@index([karyawanId, dibaca])
+  @@map("notifikasi")
+}
+
+// =============================================================================
+// PAYROLL
+// =============================================================================
+
+model KomponenGaji {
+  id                  String    @id @default(cuid())
+  karyawanId          String    @unique
+  
+  gajiPokok           Int       // Rupiah (bilangan bulat)
+  tunjanganJabatan    Int       @default(0)
+  tunjanganTransportasi Int     @default(0)
+  uangMakanHarian     Int       @default(0) // Per hari hadir
+  potonganLain        Int       @default(0)
+  catatan             String?
+  
+  kelasRisikoBpjs     KelasRisikoBPJS @default(KELAS_1)
+  
+  karyawan            Karyawan  @relation(fields: [karyawanId], references: [id], onDelete: Cascade)
+  
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  
+  @@map("komponen_gaji")
+}
+
+model TunjanganTambahan {
+  id              String  @id @default(cuid())
+  payrollKaryawanId String
+  nama            String
+  jumlah          Int     // Rupiah
+  
+  payrollKaryawan PayrollKaryawan @relation(fields: [payrollKaryawanId], references: [id], onDelete: Cascade)
+  
+  @@map("tunjangan_tambahan")
+}
+
+model PeriodePayroll {
+  id            String        @id @default(cuid())
+  bulan         Int           // 1-12
+  tahun         Int
+  nama          String        // mis. "Oktober 2026"
+  status        StatusPayroll @default(DRAFT)
+  
+  // Audit dibuka kembali
+  alasanDibuka  String?
+  dibukiOleh    String?
+  waktuDibuka   DateTime?
+  
+  payrollKaryawan PayrollKaryawan[]
+  
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  
+  @@unique([bulan, tahun])
+  @@map("periode_payroll")
+}
+
+model PayrollKaryawan {
+  id                    String          @id @default(cuid())
+  periodePayrollId      String
+  karyawanId            String
+  
+  // Snapshot data karyawan saat payroll (agar tidak berubah jika data diubah)
+  snapshotNama          String
+  snapshotNik           String
+  snapshotJabatan       String?
+  snapshotDepartemen    String?
+  snapshotStatusKawin   String
+  snapshotTanggungan    Int
+  snapshotNamaBank      String?
+  snapshotNoRekening    String?
+  snapshotNamaPemilik   String?
+  snapshotNoBpjsKes     String?
+  snapshotNoBpjsTK      String?
+  
+  // Komponen pendapatan (Rupiah)
+  gajiPokok             Int
+  tunjanganJabatan      Int             @default(0)
+  tunjanganTransportasi Int             @default(0)
+  uangMakan             Int             @default(0)
+  totalLembur           Int             @default(0)
+  
+  // Komponen potongan (Rupiah)
+  potonganKeterlambatan Int             @default(0)
+  potonganAlpa          Int             @default(0)
+  potonganLain          Int             @default(0)
+  
+  // BPJS Karyawan (potongan)
+  bpjsKesKaryawan       Int             @default(0) // 1%
+  bpjsJhtKaryawan       Int             @default(0) // 2%
+  bpjsJpKaryawan        Int             @default(0) // 1%
+  
+  // BPJS Perusahaan (tidak mengurangi gaji, untuk informasi)
+  bpjsKesPerusahaan     Int             @default(0) // 4%
+  bpjsJhtPerusahaan     Int             @default(0) // 3.7%
+  bpjsJpPerusahaan      Int             @default(0) // 2%
+  bpjsJkkPerusahaan     Int             @default(0) // 0.24%-1.74%
+  bpjsJkmPerusahaan     Int             @default(0) // 0.30%
+  
+  // PPh 21
+  pphTerutang           Int             @default(0)
+  
+  // Proporsional
+  hariKerjaEfektif      Int             @default(0)
+  hariKerjaNormal       Int             @default(0) // Hari kerja di bulan itu
+  isProporsional        Boolean         @default(false)
+  
+  // Total
+  totalPendapatan       Int             @default(0)
+  totalPotongan         Int             @default(0)
+  takHomePay            Int             @default(0)
+  
+  // Rincian lembur (JSON string)
+  detailLembur          String?         // JSON
+  
+  // Catatan
+  catatan               String?
+  
+  periodePayroll        PeriodePayroll  @relation(fields: [periodePayrollId], references: [id], onDelete: Cascade)
+  karyawan              Karyawan        @relation(fields: [karyawanId], references: [id])
+  tunjanganTambahan     TunjanganTambahan[]
+  
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  
+  @@unique([periodePayrollId, karyawanId])
+  @@index([periodePayrollId])
+  @@index([karyawanId])
+  @@map("payroll_karyawan")
+}
+
+// =============================================================================
+// PENGATURAN PAYROLL (Semua regulasi disimpan di DB, bukan hardcode)
+// =============================================================================
+
+model PengaturanPayroll {
+  id                    String  @id @default(cuid())
+  tahun                 Int     @unique
+  
+  // Pembagi gaji harian
+  pembaginGajiHarian    Int     @default(25) // 25 atau 30
+  
+  // BPJS Kesehatan
+  bpjsKesPersenKaryawan Float   @default(0.01)   // 1%
+  bpjsKesPersenPerusahaan Float @default(0.04)   // 4%
+  bpjsKesBatasUpah      Int     @default(12000000) // Rp 12 juta
+  
+  // BPJS Ketenagakerjaan - JHT
+  bpjsJhtPersenKaryawan Float   @default(0.02)   // 2%
+  bpjsJhtPersenPerusahaan Float @default(0.037)  // 3.7%
+  
+  // BPJS Ketenagakerjaan - JP
+  bpjsJpPersenKaryawan  Float   @default(0.01)   // 1%
+  bpjsJpPersenPerusahaan Float  @default(0.02)   // 2%
+  bpjsJpBatasUpah       Int     @default(10042300) // Sesuai regulasi (perlu diverifikasi per tahun)
+  
+  // BPJS Ketenagakerjaan - JKM (Perusahaan)
+  bpjsJkmPersenPerusahaan Float @default(0.003)  // 0.30%
+  
+  // Potongan keterlambatan dan alpa
+  potonganKeterlambatanAktif Boolean @default(false)
+  potonganPerMenitTerlambat Int @default(0) // Rupiah per menit (0 = tidak dipotong)
+  
+  // PTKP (diisi dari PtkpTable)
+  // Koefisien lembur hari istirahat
+  multiplierLemburHariIstirahatJam1 Float @default(2.0)   // 2x
+  multiplierLemburHariIstirahatJamBerikut Float @default(3.0) // 3x
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  
+  @@map("pengaturan_payroll")
+}
+
+// PTKP per tahun - ISI DARI REGULASI RESMI
+model PtkpTable {
+  id              String  @id @default(cuid())
+  tahun           Int
+  kode            String  // TK0, TK1, TK2, TK3, K0, K1, K2, K3
+  deskripsi       String
+  nilaiPtkp       Int     // Rupiah per tahun
+  
+  @@unique([tahun, kode])
+  @@map("ptkp_table")
+}
+
+// Tabel Tarif TER (PP 58/2023, PMK 168/2023)
+// ISI DARI LAMPIRAN RESMI PMK 168/2023
+// Tiga kategori: A (TK/0, TK/1, K/0), B (TK/2, TK/3, K/1, K/2), C (K/3)
+model TerTable {
+  id                  String  @id @default(cuid())
+  tahun               Int
+  kategori            String  // "A", "B", "C"
+  batasBawahPenghasilan Int   // Rupiah per bulan (0 untuk batas bawah pertama)
+  batasAtasPenghasilan  Int?  // null = tidak ada batas atas (tertinggi)
+  tarifPersen         Float   // Persentase (mis. 0.005 = 0.5%)
+  
+  @@index([tahun, kategori])
+  @@map("ter_table")
+}
+
+// Tarif Progresif Pasal 17 (untuk Desember/resign)
+model TarifProgresifTable {
+  id                String  @id @default(cuid())
+  tahun             Int
+  batasBawah        Float   // Rupiah per tahun
+  batasAtas         Float?  // null = tidak ada batas atas
+  tarifPersen       Float   // mis. 0.05 = 5%
+  
+  @@index([tahun])
+  @@map("tarif_progresif_table")
+}
+
+// =============================================================================
+// AUDIT LOG
+// =============================================================================
+
+model AuditLog {
+  id            String        @id @default(cuid())
+  karyawanId    String?       // Siapa yang melakukan aksi (bisa null jika sistem)
+  tipeLog       TipeAuditLog
+  targetId      String?       // ID entitas yang diubah
+  targetTipe    String?       // Tipe entitas
+  aksi          String        // Deskripsi aksi
+  nilaiLama     String?       // JSON nilai sebelum
+  nilaiBaru     String?       // JSON nilai sesudah
+  ipAddress     String?
+  userAgent     String?
+  
+  karyawan      Karyawan?     @relation(fields: [karyawanId], references: [id])
+  
+  createdAt     DateTime      @default(now())
+  
+  @@index([karyawanId])
+  @@index([targetId])
+  @@index([tipeLog])
+  @@index([createdAt])
+  @@map("audit_log")
+}
+
+// =============================================================================
+// BUKU KAS / TRANSAKSI
+// =============================================================================
+
+enum TipeTransaksi {
+  PEMASUKAN
+  PENGELUARAN
+}
+
+model TransaksiKas {
+  id          String        @id @default(cuid())
+  tanggal     DateTime      @default(now())
+  tipe        TipeTransaksi @default(PEMASUKAN)
+  kategori    String
+  jumlah      Float
+  keterangan  String?
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  @@map("transaksi_kas")
+}
