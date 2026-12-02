@@ -58,10 +58,10 @@ export default async function KaryawanPage({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-foreground">
-            {isManager && !isAdmin ? "Data Tim Saya" : "Data Karyawan Perusahaan"}
+            {isManager && !isAdmin ? "Data Tim Saya" : "Daftar Member Perusahaan"}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Daftar karyawan aktif, status kontrak, jabatan, dan profil kepegawaian.
+            Daftar member aktif, status kontrak, jabatan, dan profil kepegawaian.
           </p>
         </div>
 
@@ -71,7 +71,7 @@ export default async function KaryawanPage({
             className="btn-primary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold"
           >
             <Plus className="w-4 h-4" />
-            Tambah Karyawan
+            Tambah Member
           </Link>
         )}
       </div>
@@ -134,7 +134,7 @@ export default async function KaryawanPage({
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-border text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
               <tr>
-                <th className="py-3 px-4">Karyawan</th>
+                <th className="py-3 px-4">Member</th>
                 <th className="py-3 px-4">NIK</th>
                 <th className="py-3 px-4">Departemen & Jabatan</th>
                 <th className="py-3 px-4">Status</th>

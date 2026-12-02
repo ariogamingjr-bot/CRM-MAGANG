@@ -62,16 +62,18 @@ export function DashboardShell({
   }
 
   // Navigation Menu persis sesuai desain asli
-  const navItems = [
-    { label: "Dashboard", href: "/dashboard" },
-    { label: "Karyawan", href: "/karyawan" },
-    { label: "Absensi & Shift", href: "/absensi" },
-    { label: "Cuti", href: "/cuti" },
-    { label: "Persetujuan", href: "/persetujuan" },
-    { label: "Lembur", href: "/lembur" },
-    { label: "Payroll", href: "/payroll" },
-    { label: "Pengaturan", href: "/pengaturan" },
+  const allNavItems = [
+    { label: "Dashboard", href: "/dashboard", roles: ["ADMIN_HR", "MANAGER", "KARYAWAN"] },
+    { label: "Daftar Member", href: "/karyawan", roles: ["ADMIN_HR", "MANAGER", "KARYAWAN"] },
+    { label: "Absensi & Shift", href: "/absensi", roles: ["ADMIN_HR", "MANAGER", "KARYAWAN"] },
+    { label: "Cuti", href: "/cuti", roles: ["ADMIN_HR", "MANAGER", "KARYAWAN"] },
+    { label: "Persetujuan", href: "/persetujuan", roles: ["ADMIN_HR", "MANAGER"] },
+    { label: "Lembur", href: "/lembur", roles: ["ADMIN_HR", "MANAGER", "KARYAWAN"] },
+    { label: "Payroll", href: "/payroll", roles: ["ADMIN_HR"] },
+    { label: "Pengaturan", href: "/pengaturan", roles: ["ADMIN_HR"] },
   ];
+
+  const navItems = allNavItems.filter((item) => item.roles.includes(role));
 
   return (
     <div
