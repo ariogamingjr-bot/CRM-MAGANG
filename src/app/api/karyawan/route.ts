@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdminHR } from "@/lib/auth";
 import { catatAuditLog } from "@/lib/audit-log";
+import crypto from "node:crypto";
 
 const tambahKaryawanSchema = z.object({
   namaLengkap: z.string().min(2, "Nama minimal 2 karakter"),
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
     const nikKaryawan = `EMP-${tahunSekarang}-${nextNomor}`;
 
     // Hash default password
-    const defaultPassword = "Karyawan@123";
+    const defaultPassword = crypto.randomBytes(18).toString("base64url"); // Generate random password
     const passwordHash = await bcrypt.hash(defaultPassword, 10);
 
     const lokasi = data.lokasiKantorId

@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { getSessionFromRequest } from "@/lib/session";
 
 // Route yang tidak perlu autentikasi
-const PUBLIC_ROUTES = ["/login", "/api/auth/login", "/todos"];
+const PUBLIC_ROUTES = ["/login", "/api/auth/login"];
 
 // Route yang hanya bisa diakses Admin HR
 const ADMIN_ONLY_ROUTES = [

@@ -2,37 +2,43 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET ?? "fallback-secret-please-set-env"
-);
+const JWT_SECRET_VALUE = process.env.JWT_SECRET;
+if (!JWT_SECRET_VALUE || JWT_SECRET_VALUE.length < 32) {
+  throw new Error("JWT_SECRET wajib diisi dan minimal 32 karakter");
+}
 
+const JWT_SECRET = new TextEncoder().encode(JWT_SECRET_VALUE);
 const COOKIE_NAME = process.env.COOKIE_NAME ?? "hris_session";
 
 export interface SessionPayload {
-  userId: string;       // AkunUser.id
-  karyawanId: string;   // Karyawan.id
+  userId: string;
+  karyawanId: string;
   email: string;
   role: "ADMIN_HR" | "MANAGER" | "KARYAWAN";
   namaLengkap: string;
   iat?: number;
-  exp?: number;
 }
 
 export async function createSession(payload: SessionPayload): Promise<string> {
   const expiresIn = process.env.JWT_EXPIRES_IN ?? "8h";
-  
-  const token = await new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: "HS256" })
+
+  return new SignJWT({ ...payload })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setIssuer("hris-kantor")
+    .setAudience("hris-web")
     .setIssuedAt()
     .setExpirationTime(expiresIn)
+    .setJti(crypto.randomUUID())
     .sign(JWT_SECRET);
-  
-  return token;
 }
 
 export async function verifySession(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, JWT_SECRET, {
+      issuer: "hris-kantor",
+      audience: "hris-web",
+      algorithms: ["HS256"],
+    });
     return payload as unknown as SessionPayload;
   } catch {
     return null;
@@ -57,8 +63,8 @@ export function getSessionCookieOptions(isProduction: boolean) {
     name: COOKIE_NAME,
     httpOnly: true,
     secure: isProduction,
-    sameSite: "lax" as const,
+    sameSite: "strict" as const,
     path: "/",
-    maxAge: 60 * 60 * 8, // 8 jam
+    maxAge: 60 * 60 * 8,
   };
 }

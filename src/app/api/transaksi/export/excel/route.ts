@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
+import { requireAdminHR } from "@/lib/auth";
 
 export async function GET() {
   try {
+    await requireAdminHR();
+
     let transactions: any[] = [];
     try {
       transactions = await prisma.transaksiKas.findMany({

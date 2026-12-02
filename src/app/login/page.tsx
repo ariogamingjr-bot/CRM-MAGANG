@@ -9,8 +9,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect") ?? "/dashboard";
 
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("admin123");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,23 +131,11 @@ function LoginForm() {
           )}
         </button>
 
-        <div className="text-center pt-1">
-          <a
-            href="#daftar"
-            onClick={(e) => {
-              e.preventDefault();
-              alert("Fitur pendaftaran akun baru dapat dilakukan melalui Admin HR.");
-            }}
-            className="text-xs text-[#0a5c44] hover:underline font-medium"
-          >
-            Belum punya akun? Daftar
-          </a>
+        <div className="mt-6 text-center">
+          <p className="text-xs text-gray-500">
+            Akun demo hanya tersedia untuk pengujian lokal dan telah dinonaktifkan.
+          </p>
         </div>
-
-        <p className="text-center text-xs text-gray-400 pt-3">
-          Akun contoh: <span className="font-mono text-gray-600">admin</span> /{" "}
-          <span className="font-mono text-gray-600">admin123</span>
-        </p>
       </form>
     </div>
   );

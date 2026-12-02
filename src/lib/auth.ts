@@ -29,7 +29,27 @@ export async function requireAuth(): Promise<SessionPayload> {
   if (!session) {
     throw new UnauthenticatedError();
   }
-  return session;
+
+  const akun = await prisma.akunUser.findUnique({
+    where: { id: session.userId },
+    select: {
+      aktif: true,
+      role: true,
+      karyawanId: true,
+      karyawan: { select: { id: true, namaLengkap: true } },
+    },
+  });
+
+  if (!akun || !akun.aktif || !akun.karyawan) {
+    throw new UnauthenticatedError("Sesi tidak lagi aktif");
+  }
+
+  return {
+    ...session,
+    role: akun.role as SessionPayload["role"],
+    karyawanId: akun.karyawanId,
+    namaLengkap: akun.karyawan.namaLengkap,
+  };
 }
 
 /**

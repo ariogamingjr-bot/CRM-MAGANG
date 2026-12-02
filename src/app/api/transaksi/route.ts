@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdminHR, AccessDeniedError, UnauthenticatedError } from "@/lib/auth";
 
 export interface TransaksiItem {
   id: string;
@@ -24,6 +25,8 @@ let localTransactions: TransaksiItem[] = [
 
 export async function GET(req: Request) {
   try {
+    await requireAdminHR();
+
     const { searchParams } = new URL(req.url);
     const bulan = searchParams.get("bulan"); // 0-11
     const tahun = searchParams.get("tahun"); // 2026
@@ -116,6 +119,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    await requireAdminHR();
+
     const body = await req.json();
     const { tanggal, tipe, kategori, jumlah, keterangan } = body;
 
@@ -159,6 +164,8 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
+    await requireAdminHR();
+
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) {

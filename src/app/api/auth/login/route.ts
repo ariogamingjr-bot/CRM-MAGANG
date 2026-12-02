@@ -15,6 +15,11 @@ const LOCKOUT_MINUTES = 15;
 
 export async function POST(req: Request) {
   try {
+    const contentLength = req.headers.get("content-length");
+    if (contentLength && Number(contentLength) > 16_384) {
+      return NextResponse.json({ error: "Payload terlalu besar" }, { status: 413 });
+    }
+
     const body = await req.json();
     const parseResult = loginSchema.safeParse(body);
 
@@ -27,93 +32,17 @@ export async function POST(req: Request) {
 
     const { email: identifier, password } = parseResult.data;
 
-    // 1. Jalur Cepat: Akun Contoh Admin (admin / admin123)
-    const isDemoAdmin =
-      (identifier === "admin" || identifier === "adminsistem") &&
-      password === "admin123";
-
-    if (isDemoAdmin) {
-      try {
-        const dbAdmin = await prisma.akunUser.findFirst({
-          where: { role: "ADMIN_HR" },
-          include: { karyawan: true },
-        });
-
-        if (dbAdmin && dbAdmin.karyawan) {
-          const token = await createSession({
-            userId: dbAdmin.id,
-            karyawanId: dbAdmin.karyawan.id,
-            email: dbAdmin.email,
-            role: "ADMIN_HR",
-            namaLengkap: dbAdmin.karyawan.namaLengkap,
-          });
-
-          const isProduction = process.env.NODE_ENV === "production";
-          const cookieOptions = getSessionCookieOptions(isProduction);
-          const response = NextResponse.json({
-            success: true,
-            role: "ADMIN_HR",
-            harusGantiPassword: false,
-            karyawan: {
-              id: dbAdmin.karyawan.id,
-              nama: dbAdmin.karyawan.namaLengkap,
-              nik: dbAdmin.karyawan.nikKaryawan,
-            },
-          });
-          response.cookies.set(cookieOptions.name, token, cookieOptions);
-          return response;
-        }
-      } catch (err) {
-        console.warn("Database tidak dapat dijangkau, menggunakan session admin fallback:", err);
-      }
-
-      // Fallback session untuk demo admin jika database belum siap
-      const token = await createSession({
-        userId: "admin-demo-id",
-        karyawanId: "admin-karyawan-id",
-        email: "admin@rolit.co.id",
-        role: "ADMIN_HR",
-        namaLengkap: "admin sistem",
-      });
-
-      const isProduction = process.env.NODE_ENV === "production";
-      const cookieOptions = getSessionCookieOptions(isProduction);
-      const response = NextResponse.json({
-        success: true,
-        role: "ADMIN_HR",
-        harusGantiPassword: false,
-        karyawan: {
-          id: "admin-karyawan-id",
-          nama: "admin sistem",
-          nik: "ADMIN001",
-        },
-      });
-      response.cookies.set(cookieOptions.name, token, cookieOptions);
-      return response;
-    }
-
-    // 2. Akun Umum (Cari di Database)
+    // 1. Cari akun langsung di database. Demo/fallback login dinonaktifkan.
     let akun: any = null;
     try {
       akun = await prisma.akunUser.findUnique({
         where: { email: identifier },
-        include: {
-          karyawan: true,
-        },
+        include: { karyawan: true },
       });
-
-      if (!akun && (identifier === "admin" || identifier === "adminsistem")) {
-        akun = await prisma.akunUser.findFirst({
-          where: { role: "ADMIN_HR" },
-          include: {
-            karyawan: true,
-          },
-        });
-      }
     } catch (dbErr) {
       console.error("Database connection error:", dbErr);
       return NextResponse.json(
-        { error: "Koneksi database belum aktif. Gunakan akun demo (admin / admin123)." },
+        { error: "Layanan autentikasi tidak tersedia saat ini" },
         { status: 503 }
       );
     }
