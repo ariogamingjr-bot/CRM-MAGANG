@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdminHR } from "@/lib/auth";
 import { catatAuditLog } from "@/lib/audit-log";
-import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 
 const tambahKaryawanSchema = z.object({
   namaLengkap: z.string().min(2, "Nama minimal 2 karakter"),
@@ -79,7 +78,9 @@ export async function POST(req: Request) {
     const nikKaryawan = `EMP-${tahunSekarang}-${nextNomor}`;
 
     // Hash default password
-    const defaultPassword = crypto.randomBytes(18).toString("base64url"); // Generate random password
+    // Password awal member agar mudah dibagikan oleh Admin HR.
+    // Member tetap diwajibkan mengganti password saat login pertama.
+    const defaultPassword = "Karyawan@123";
     const passwordHash = await bcrypt.hash(defaultPassword, 10);
 
     const lokasi = data.lokasiKantorId
