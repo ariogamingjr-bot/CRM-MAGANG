@@ -433,7 +433,15 @@ async function main() {
 
   await prisma.akunUser.upsert({
     where: { email: "rizky.firmansyah@company.co.id" },
-    update: {},
+    update: {
+      karyawanId: managerIT.id,
+      passwordHash: await hashPassword("Manager@123"),
+      role: Role.MANAGER,
+      aktif: true,
+      jumlahPercobaanLogin: 0,
+      dikunciSampai: null,
+      harusGantiPassword: false,
+    },
     create: {
       karyawanId: managerIT.id,
       email: "rizky.firmansyah@company.co.id",
@@ -441,6 +449,8 @@ async function main() {
       role: Role.MANAGER,
       aktif: true,
       harusGantiPassword: false,
+      jumlahPercobaanLogin: 0,
+      dikunciSampai: null,
     },
   });
 
@@ -493,7 +503,15 @@ async function main() {
 
   await prisma.akunUser.upsert({
     where: { email: "maya.sari@company.co.id" },
-    update: {},
+    update: {
+      karyawanId: managerOPS.id,
+      passwordHash: await hashPassword("Manager@123"),
+      role: Role.MANAGER,
+      aktif: true,
+      jumlahPercobaanLogin: 0,
+      dikunciSampai: null,
+      harusGantiPassword: false,
+    },
     create: {
       karyawanId: managerOPS.id,
       email: "maya.sari@company.co.id",
@@ -501,6 +519,8 @@ async function main() {
       role: Role.MANAGER,
       aktif: true,
       harusGantiPassword: false,
+      jumlahPercobaanLogin: 0,
+      dikunciSampai: null,
     },
   });
 
@@ -627,7 +647,15 @@ async function main() {
 
     await prisma.akunUser.upsert({
       where: { email: s.email },
-      update: {},
+      update: {
+        karyawanId: k.id,
+        passwordHash: await hashPassword("Karyawan@123"),
+        role: Role.KARYAWAN,
+        aktif: true,
+        jumlahPercobaanLogin: 0,
+        dikunciSampai: null,
+        harusGantiPassword: false,
+      },
       create: {
         karyawanId: k.id,
         email: s.email,
@@ -635,6 +663,8 @@ async function main() {
         role: Role.KARYAWAN,
         aktif: true,
         harusGantiPassword: false,
+        jumlahPercobaanLogin: 0,
+        dikunciSampai: null,
       },
     });
 
