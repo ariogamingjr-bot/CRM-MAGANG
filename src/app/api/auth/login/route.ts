@@ -10,8 +10,11 @@ const loginSchema = z.object({
   password: z.string().min(1, "Kata sandi wajib diisi"),
 });
 
-const MAX_ATTEMPTS = 5;
-const LOCKOUT_MINUTES = 15;
+// Maksimal percobaan login sebelum akun dikunci
+const MAX_ATTEMPTS = Number(process.env.LOGIN_MAX_ATTEMPTS ?? 5);
+
+// Lama waktu penguncian akun karena percobaan gagal (dalam menit)
+const LOCKOUT_MINUTES = Number(process.env.LOGIN_LOCKOUT_MINUTES ?? 5);
 
 export async function POST(req: Request) {
   try {

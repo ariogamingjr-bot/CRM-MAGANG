@@ -363,7 +363,15 @@ async function main() {
 
   await prisma.akunUser.upsert({
     where: { email: "sari.dewi@company.co.id" },
-    update: {},
+    update: {
+      karyawanId: adminHR.id,
+      passwordHash: await hashPassword("Admin@123"),
+      role: Role.ADMIN_HR,
+      aktif: true,
+      harusGantiPassword: false,
+      jumlahPercobaanLogin: 0,
+      dikunciSampai: null,
+    },
     create: {
       karyawanId: adminHR.id,
       email: "sari.dewi@company.co.id",
@@ -371,6 +379,8 @@ async function main() {
       role: Role.ADMIN_HR,
       aktif: true,
       harusGantiPassword: false,
+      jumlahPercobaanLogin: 0,
+      dikunciSampai: null,
     },
   });
 
